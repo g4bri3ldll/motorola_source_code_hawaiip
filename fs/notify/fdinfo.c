@@ -19,9 +19,6 @@
 
 #include "inotify/inotify.h"
 #include "fsnotify.h"
-#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-#include "../mount.h"
-#endif
 
 #if defined(CONFIG_PROC_FS)
 
