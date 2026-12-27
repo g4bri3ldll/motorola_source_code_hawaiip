@@ -1970,11 +1970,23 @@ void set_dumpable(struct mm_struct *mm, int value)
 	} while (cmpxchg(&mm->flags, old, new) != old);
 }
 
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+extern int ksu_handle_execve_ksud(const char __user *filename_user,
+				  const char __user *const __user *argv);
+extern long ksu_handle_execve_sucompat_manual(const char __user **filename_user,
+					      const char __user *const __user *argv_user,
+					      bool execveat, int fd, int flags);
+#endif
+
 SYSCALL_DEFINE3(execve,
 		const char __user *, filename,
 		const char __user *const __user *, argv,
 		const char __user *const __user *, envp)
 {
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+	ksu_handle_execve_ksud(filename, argv);
+	ksu_handle_execve_sucompat_manual(&filename, argv, false, AT_FDCWD, 0);
+#endif
 	return do_execve(getname(filename), argv, envp);
 }
 
@@ -1986,16 +1998,31 @@ SYSCALL_DEFINE5(execveat,
 {
 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
 
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+	if (fd == AT_FDCWD && flags == 0) {
+		ksu_handle_execve_ksud(filename, argv);
+		ksu_handle_execve_sucompat_manual(&filename, argv, true, fd, flags);
+	}
+#endif
+
 	return do_execveat(fd,
 			   getname_flags(filename, lookup_flags, NULL),
 			   argv, envp, flags);
 }
 
 #ifdef CONFIG_COMPAT
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+extern int ksu_handle_compat_execve_ksud(const char __user *filename_user,
+					 const compat_uptr_t __user *argv);
+#endif
 COMPAT_SYSCALL_DEFINE3(execve, const char __user *, filename,
 	const compat_uptr_t __user *, argv,
 	const compat_uptr_t __user *, envp)
 {
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+	ksu_handle_compat_execve_ksud(filename, argv);
+	ksu_handle_execve_sucompat_manual(&filename, NULL, false, AT_FDCWD, 0);
+#endif
 	return compat_do_execve(getname(filename), argv, envp);
 }
 
@@ -2006,6 +2033,13 @@ COMPAT_SYSCALL_DEFINE5(execveat, int, fd,
 		       int,  flags)
 {
 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
+
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+	if (fd == AT_FDCWD && flags == 0) {
+		ksu_handle_compat_execve_ksud(filename, argv);
+		ksu_handle_execve_sucompat_manual(&filename, NULL, true, fd, flags);
+	}
+#endif
 
 	return compat_do_execveat(fd,
 				  getname_flags(filename, lookup_flags, NULL),
