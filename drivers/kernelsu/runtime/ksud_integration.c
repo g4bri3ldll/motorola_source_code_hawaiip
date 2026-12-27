@@ -1103,6 +1103,26 @@ static noinline void ksu_common_newfstat_ret(unsigned int fd_int, void **statbuf
 	return;
 }
 
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
+void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
+{
+	struct file *file;
+
+	if (!is_init(current_cred()))
+		return;
+
+	file = fget(fd);
+	if (!file)
+		return;
+
+	if (is_init_rc(file)) {
+		load_module_rc_once();
+		*kstat_size_ptr += ksu_rc_len + module_rc_len;
+	}
+	fput(file);
+}
+#endif
+
 void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr)
 {
 	if (likely(!ksu_vfs_read_hook))

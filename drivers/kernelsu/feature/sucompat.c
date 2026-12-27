@@ -253,6 +253,7 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 				 int *__never_use_flags)
 {
 	struct filename *filename;
+	struct file *ksud;
 	const char su[] = SU_PATH;
 	static const char ksud_path[] = KSUD_PATH;
 	struct ksu_sulog_pending_event *pending_root = NULL;
@@ -278,13 +279,51 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 
 	pending_root = ksu_sulog_capture_root_execve_kern(filename->name, sucompat_argv, GFP_KERNEL);
 
-	memcpy((void *)filename->name, ksud_path, sizeof(ksud_path));
+	if (escape_with_root_profile()) {
+		ksu_sulog_emit_pending(pending_root, -EPERM, GFP_KERNEL);
+		return 0;
+	}
 
-	escape_with_root_profile();
+	/* before the manager installs ksud, give a plain root shell */
+	ksud = ksu_filp_open_compat(KSUD_PATH, O_RDONLY, 0);
+	if (IS_ERR(ksud)) {
+		memcpy((void *)filename->name, SH_PATH, sizeof(SH_PATH));
+	} else {
+		filp_close(ksud, NULL);
+		memcpy((void *)filename->name, ksud_path, sizeof(ksud_path));
+	}
 	ksu_sulog_emit_pending(pending_root, 0, GFP_KERNEL);
 
 	return 0;
 }
+
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
+static void ksu_su_to_sh(struct filename *name, char tag)
+{
+	static const char su[] = SU_PATH;
+	static const char sh[] = SH_PATH;
+
+	if (!ksu_su_compat_enabled)
+		return;
+	if (!ksu_is_allow_uid_for_current(current_uid().val))
+		return;
+	if (IS_ERR_OR_NULL(name) || likely(memcmp(name->name, su, sizeof(su))))
+		return;
+
+	ksu_compat_sulog(tag);
+	memcpy((void *)name->name, sh, sizeof(sh));
+}
+
+void ksu_handle_faccessat_inline(struct filename *name)
+{
+	ksu_su_to_sh(name, 'a');
+}
+
+void ksu_handle_stat_inline(struct filename *name)
+{
+	ksu_su_to_sh(name, 's');
+}
+#endif
 
 // sucompat: permitted process can execute 'su' to gain root access.
 void __init ksu_sucompat_init()

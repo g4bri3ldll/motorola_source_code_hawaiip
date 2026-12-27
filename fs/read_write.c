@@ -586,14 +586,13 @@ ssize_t ksys_read(unsigned int fd, char __user *buf, size_t count)
 	return ret;
 }
 
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
 extern bool ksu_init_rc_hook __read_mostly;
 extern void ksu_handle_sys_read(unsigned int fd);
 #endif
-
 SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
 {
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
 	if (unlikely(ksu_init_rc_hook))
 		ksu_handle_sys_read(fd);
 #endif

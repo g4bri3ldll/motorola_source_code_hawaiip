@@ -62,6 +62,9 @@
 #include <linux/oom.h>
 #include <linux/compat.h>
 #include <linux/vmalloc.h>
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
+#include <linux/susfs_def.h>
+#endif
 
 #include <linux/uaccess.h>
 #include <asm/mmu_context.h>
@@ -1722,6 +1725,14 @@ static int exec_binprm(struct linux_binprm *bprm)
 /*
  * sys_execve() executes a new program.
  */
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
+extern bool ksu_execveat_hook __read_mostly;
+extern int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
+				    struct user_arg_ptr *argv,
+				    struct user_arg_ptr *envp, int *flags);
+extern int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
+					void *argv, void *envp, int *flags);
+#endif
 static int __do_execve_file(int fd, struct filename *filename,
 			    struct user_arg_ptr argv,
 			    struct user_arg_ptr envp,
@@ -1734,6 +1745,13 @@ static int __do_execve_file(int fd, struct filename *filename,
 
 	if (IS_ERR(filename))
 		return PTR_ERR(filename);
+
+#ifdef CONFIG_KSU_SUSFS_INLINE_HOOK
+	if (unlikely(ksu_execveat_hook))
+		ksu_handle_execveat_ksud(&fd, &filename, &argv, &envp, &flags);
+	if (!susfs_is_current_proc_no_su())
+		ksu_handle_execveat_sucompat(&fd, &filename, NULL, NULL, &flags);
+#endif
 
 	/*
 	 * We move the actual failure in case of RLIMIT_NPROC excess from
@@ -1970,23 +1988,11 @@ void set_dumpable(struct mm_struct *mm, int value)
 	} while (cmpxchg(&mm->flags, old, new) != old);
 }
 
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
-extern int ksu_handle_execve_ksud(const char __user *filename_user,
-				  const char __user *const __user *argv);
-extern long ksu_handle_execve_sucompat_manual(const char __user **filename_user,
-					      const char __user *const __user *argv_user,
-					      bool execveat, int fd, int flags);
-#endif
-
 SYSCALL_DEFINE3(execve,
 		const char __user *, filename,
 		const char __user *const __user *, argv,
 		const char __user *const __user *, envp)
 {
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
-	ksu_handle_execve_ksud(filename, argv);
-	ksu_handle_execve_sucompat_manual(&filename, argv, false, AT_FDCWD, 0);
-#endif
 	return do_execve(getname(filename), argv, envp);
 }
 
@@ -1998,31 +2004,16 @@ SYSCALL_DEFINE5(execveat,
 {
 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
 
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
-	if (fd == AT_FDCWD && flags == 0) {
-		ksu_handle_execve_ksud(filename, argv);
-		ksu_handle_execve_sucompat_manual(&filename, argv, true, fd, flags);
-	}
-#endif
-
 	return do_execveat(fd,
 			   getname_flags(filename, lookup_flags, NULL),
 			   argv, envp, flags);
 }
 
 #ifdef CONFIG_COMPAT
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
-extern int ksu_handle_compat_execve_ksud(const char __user *filename_user,
-					 const compat_uptr_t __user *argv);
-#endif
 COMPAT_SYSCALL_DEFINE3(execve, const char __user *, filename,
 	const compat_uptr_t __user *, argv,
 	const compat_uptr_t __user *, envp)
 {
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
-	ksu_handle_compat_execve_ksud(filename, argv);
-	ksu_handle_execve_sucompat_manual(&filename, NULL, false, AT_FDCWD, 0);
-#endif
 	return compat_do_execve(getname(filename), argv, envp);
 }
 
@@ -2033,13 +2024,6 @@ COMPAT_SYSCALL_DEFINE5(execveat, int, fd,
 		       int,  flags)
 {
 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
-
-#if defined(CONFIG_KSU) && defined(CONFIG_KSU_MANUAL_HOOK)
-	if (fd == AT_FDCWD && flags == 0) {
-		ksu_handle_compat_execve_ksud(filename, argv);
-		ksu_handle_execve_sucompat_manual(&filename, NULL, true, fd, flags);
-	}
-#endif
 
 	return compat_do_execveat(fd,
 				  getname_flags(filename, lookup_flags, NULL),

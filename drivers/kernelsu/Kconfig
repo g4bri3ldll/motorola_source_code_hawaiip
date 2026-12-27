@@ -79,6 +79,12 @@ config KSU_SUSFS
 	depends on KSU && THREAD_INFO_IN_TASK
 	default y
 
+config KSU_SUSFS_INLINE_HOOK
+	bool "SUSFS inline hooks"
+	depends on KSU_SUSFS && KSU != m
+	select KSU_MANUAL_HOOK
+	default y
+
 config KSU_SUSFS_SUS_PATH
 	bool "Hide suspicious paths"
 	depends on KSU_SUSFS
