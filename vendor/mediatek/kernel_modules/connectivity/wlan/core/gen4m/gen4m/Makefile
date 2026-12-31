@@ -928,3 +928,5 @@ $(MODULE_NAME)-objs  += $(NAN_SEC_OBJS)
 ifneq ($(findstring UT_TEST_MODE,$(MTK_COMBO_CHIP)),)
 include $(src)/test/ut.make
 endif
+
+ccflags-y += -Dfw_entry=wlan_fw_entry -Dis_world_regdom=wlan_is_world_regdom
