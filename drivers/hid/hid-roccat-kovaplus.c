@@ -504,6 +504,9 @@ static int kovaplus_probe(struct hid_device *hdev,
 {
 	int retval;
 
+	if (!hid_is_usb(hdev))
+		return -EINVAL;
+
 	retval = hid_parse(hdev);
 	if (retval) {
 		hid_err(hdev, "parse failed\n");
@@ -609,6 +612,9 @@ static int kovaplus_raw_event(struct hid_device *hdev,
 		return 0;
 
 	if (kovaplus == NULL)
+		return 0;
+
+	if (size < sizeof(struct kovaplus_mouse_report_button))
 		return 0;
 
 	kovaplus_keep_values_up_to_date(kovaplus, data);

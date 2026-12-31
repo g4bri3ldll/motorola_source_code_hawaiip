@@ -434,6 +434,9 @@ static int koneplus_probe(struct hid_device *hdev,
 {
 	int retval;
 
+	if (!hid_is_usb(hdev))
+		return -EINVAL;
+
 	retval = hid_parse(hdev);
 	if (retval) {
 		hid_err(hdev, "parse failed\n");
@@ -518,6 +521,9 @@ static int koneplus_raw_event(struct hid_device *hdev,
 		return 0;
 
 	if (koneplus == NULL)
+		return 0;
+
+	if (size < sizeof(struct koneplus_mouse_report_button))
 		return 0;
 
 	koneplus_keep_values_up_to_date(koneplus, data);

@@ -362,7 +362,7 @@ int ip_fib_check_default(__be32 gw, struct net_device *dev)
 	return -1;
 }
 
-static inline size_t fib_nlmsg_size(struct fib_info *fi)
+size_t fib_nlmsg_size(struct fib_info *fi)
 {
 	size_t payload = NLMSG_ALIGN(sizeof(struct rtmsg))
 			 + nla_total_size(4) /* RTA_TABLE */
@@ -586,7 +586,7 @@ static void fib_rebalance(struct fib_info *fi)
 
 		in_dev = __in_dev_get_rtnl(nexthop_nh->nh_dev);
 
-		if (nexthop_nh->nh_flags & RTNH_F_DEAD) {
+		if (!total || nexthop_nh->nh_flags & RTNH_F_DEAD) {
 			upper_bound = -1;
 		} else if (in_dev &&
 			   IN_DEV_IGNORE_ROUTES_WITH_LINKDOWN(in_dev) &&

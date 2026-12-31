@@ -102,11 +102,12 @@ int can_ioctl(struct socket *sock, unsigned int cmd, unsigned long arg)
 }
 EXPORT_SYMBOL(can_ioctl);
 
-static void can_sock_destruct(struct sock *sk)
+void can_sock_destruct(struct sock *sk)
 {
 	skb_queue_purge(&sk->sk_receive_queue);
 	skb_queue_purge(&sk->sk_error_queue);
 }
+EXPORT_SYMBOL(can_sock_destruct);
 
 static const struct can_proto *can_get_proto(int protocol)
 {
@@ -187,6 +188,7 @@ static int can_create(struct net *net, struct socket *sock, int protocol,
 		/* release sk on errors */
 		sock_orphan(sk);
 		sock_put(sk);
+		sock->sk = NULL;
 	}
 
  errout:
@@ -535,6 +537,13 @@ static void can_rx_delete_receiver(struct rcu_head *rp)
  *
  * Description:
  *  Removes subscription entry depending on given (subscription) values.
+ *  The receive lists of a CAN device travel with the device when it is
+ *  moved to another network namespace, so with @dev != NULL the device
+ *  selects the receive lists and the protecting lock and the subscription
+ *  is found independently of the current namespace of the device.  The
+ *  caller has to keep @dev valid (device reference or RTNL).  @net is only
+ *  used for the 'all' CAN device lists (@dev == NULL) and for the receive
+ *  list statistics, which become imprecise when @net is not dev_net(dev).
  */
 void can_rx_unregister(struct net *net, struct net_device *dev, canid_t can_id,
 		       canid_t mask, void (*func)(struct sk_buff *, void *),
@@ -542,16 +551,24 @@ void can_rx_unregister(struct net *net, struct net_device *dev, canid_t can_id,
 {
 	struct receiver *r = NULL;
 	struct hlist_head *rl;
-	struct s_pstats *can_pstats = net->can.can_pstats;
+	struct s_pstats *can_pstats;
 	struct can_dev_rcv_lists *d;
 
 	if (dev && dev->type != ARPHRD_CAN)
 		return;
 
-	if (dev && !net_eq(net, dev_net(dev)))
-		return;
+	/* The receiver entry and its untracked pointer to the caller's data
+	 * (socket, bcm_op, ...) live in the receive lists of the device.
+	 * Returning silently when the device has been moved to another
+	 * namespace after can_rx_register() would leave the entry behind,
+	 * leading to a use after free of that data.
+	 */
+	if (dev)
+		net = dev_net(dev);
 
 	spin_lock(&net->can.can_rcvlists_lock);
+
+	can_pstats = net->can.can_pstats;
 
 	d = find_dev_rcv_lists(net, dev);
 	if (!d) {
