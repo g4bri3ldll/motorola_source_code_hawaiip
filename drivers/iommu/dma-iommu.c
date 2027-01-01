@@ -996,6 +996,10 @@ size_t iommu_dma_prepare_map_sg(struct device *dev, struct iova_domain *iovad,
 	}
 
 	return iova_len;
+
+out_restore_sg:
+	iommu_dma_invalidate_sg(sg, nents);
+	return 0;
 }
 
 int iommu_dma_map_sg(struct device *dev, struct scatterlist *sg,
@@ -1014,6 +1018,8 @@ int iommu_dma_map_sg(struct device *dev, struct scatterlist *sg,
 	iovad = &cookie->iovad;
 
 	iova_len = iommu_dma_prepare_map_sg(dev, iovad, sg, nents);
+	if (!iova_len)
+		return 0;
 
 	iova = iommu_dma_alloc_iova(domain, iova_len, dma_get_mask(dev), dev);
 	if (!iova) {
