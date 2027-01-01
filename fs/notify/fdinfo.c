@@ -112,7 +112,7 @@ static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
 		 * least one bit (FS_EVENT_ON_CHILD) which is
 		 * used only internally to the kernel.
 		 */
-		u32 mask = mark->mask & IN_ALL_EVENTS;
+		u32 mask = inotify_mark_user_mask(mark);
 #ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
 		if (susfs_is_current_app_uid()) {
 			bool is_fuse = false;
@@ -120,9 +120,9 @@ static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
 				unsigned long ino = inode->i_ino;
 				dev_t dev = inode->i_sb->s_dev;
 				susfs_sus_kstat_spoof_inotify_fdinfo(&ino, &dev);
-				seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:%x ",
+				seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:0 ",
 						inode_mark->wd, ino, dev,
-						mask, mark->ignored_mask);
+						mask);
 				show_mark_fhandle(m, inode);
 				seq_putc(m, '\n');
 				iput(inode);
@@ -150,9 +150,9 @@ static void inotify_fdinfo(struct seq_file *m, struct fsnotify_mark *mark)
 				if (!d_backing_inode(path.dentry)) {
 					goto out_path_put;
 				}
-				seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:%x ",
+				seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:0 ",
 						inode_mark->wd, d_backing_inode(path.dentry)->i_ino, d_backing_inode(path.dentry)->i_sb->s_dev,
-						mask, mark->ignored_mask);
+						mask);
 				show_mark_fhandle(m, d_backing_inode(path.dentry));
 				seq_putc(m, '\n');
 				path_put(&path);
@@ -167,9 +167,9 @@ out_kfree:
 		}
 orig_flow:
 #endif // #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
-		seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:%x ",
+		seq_printf(m, "inotify wd:%x ino:%lx sdev:%x mask:%x ignored_mask:0 ",
 			   inode_mark->wd, inode->i_ino, inode->i_sb->s_dev,
-			   mask, mark->ignored_mask);
+			   inotify_mark_user_mask(mark));
 		show_mark_fhandle(m, inode);
 		seq_putc(m, '\n');
 		iput(inode);
