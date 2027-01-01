@@ -597,7 +597,9 @@ struct perf_event {
 	/* The cumulative AND of all event_caps for events in this group. */
 	int				group_caps;
 
-	unsigned int			group_generation;
+#ifndef __GENKSYMS__
+	unsigned int			group_generation; /* ocupa lacuna */
+#endif
 	struct perf_event		*group_leader;
 	struct pmu			*pmu;
 	void				*pmu_private;
@@ -690,8 +692,6 @@ struct perf_event {
 	struct pid_namespace		*ns;
 	u64				id;
 
-	atomic64_t			lost_samples;
-
 	u64				(*clock)(void);
 	perf_overflow_handler_t		overflow_handler;
 	void				*overflow_handler_context;
@@ -723,6 +723,10 @@ struct perf_event {
 	 * to reduce the ABI diff */
 	struct list_head		dormant_event_entry;
 #endif /* CONFIG_PERF_EVENTS */
+
+#ifndef __GENKSYMS__
+	atomic64_t			lost_samples;
+#endif
 };
 
 
@@ -764,12 +768,10 @@ struct perf_event_context {
 	int				nr_stat;
 	int				nr_freq;
 	int				rotate_disable;
-	/*
-	 * Set when nr_events != nr_active, except tolerant to events not
-	 * necessary to be active due to scheduling constraints, such as cgroups.
-	 */
-	int				rotate_necessary;
 	atomic_t			refcount;
+#ifndef __GENKSYMS__
+	int				rotate_necessary; /* ocupa lacuna */
+#endif
 	struct task_struct		*task;
 
 	/*

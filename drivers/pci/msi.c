@@ -29,6 +29,9 @@
 static int pci_msi_enable = 1;
 int pci_msi_ignore_mask;
 
+/* global: evita um campo novo em struct device (ABI dos modulos) */
+static DEFINE_RAW_SPINLOCK(msi_mask_lock);
+
 #define msix_table_size(flags)	((flags & PCI_MSIX_FLAGS_QSIZE) + 1)
 
 #ifdef CONFIG_PCI_MSI_IRQ_DOMAIN
@@ -172,7 +175,7 @@ static inline __attribute_const__ u32 msi_mask(unsigned x)
  */
 void __pci_msi_desc_mask_irq(struct msi_desc *desc, u32 mask, u32 flag)
 {
-	raw_spinlock_t *lock = &desc->dev->msi_lock;
+	raw_spinlock_t *lock = &msi_mask_lock;
 	unsigned long flags;
 
 	if (pci_msi_ignore_mask || !desc->msi_attrib.maskbit)
