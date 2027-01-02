@@ -214,6 +214,9 @@ static inline void pm_wakeup_hard_event(struct device *dev)
  * own wakeup requests but merely forward requests from one bus to another
  * (like PCI bridges) should have wakeup enabled by default.
  */
+#ifdef CONFIG_PM_SLEEP
+extern int device_init_wakeup(struct device *dev, bool val);
+#else
 static inline int device_init_wakeup(struct device *dev, bool enable)
 {
 	if (enable) {
@@ -225,5 +228,6 @@ static inline int device_init_wakeup(struct device *dev, bool enable)
 		return 0;
 	}
 }
+#endif
 
 #endif /* _LINUX_PM_WAKEUP_H */

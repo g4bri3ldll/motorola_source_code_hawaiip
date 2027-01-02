@@ -961,6 +961,14 @@ static struct genl_family genl_ctrl __ro_after_init = {
 	.netnsok = true,
 };
 
+/* sem campos em struct genl_multicast_group: modulos de fabrica montam arrays dela */
+static bool genl_grp_is(const struct genl_family *f,
+			const struct genl_multicast_group *grp,
+			const char *family, const char *name)
+{
+	return !strcmp(f->name, family) && !strcmp(grp->name, name);
+}
+
 static int genl_bind(struct net *net, int group)
 {
 	struct genl_family *f;
@@ -978,10 +986,10 @@ static int genl_bind(struct net *net, int group)
 			grp = &f->mcgrps[fam_grp];
 			if (!f->netnsok && net != &init_net)
 				err = -ENOENT;
-			else if ((grp->flags & GENL_UNS_ADMIN_PERM) &&
+			else if (genl_grp_is(f, grp, "psample", "packets") &&
 				 !ns_capable(net->user_ns, CAP_NET_ADMIN))
 				err = -EPERM;
-			else if (grp->cap_sys_admin &&
+			else if (genl_grp_is(f, grp, "NET_DM", "events") &&
 				 !ns_capable(net->user_ns, CAP_SYS_ADMIN))
 				err = -EPERM;
 			else if (f->mcast_bind)

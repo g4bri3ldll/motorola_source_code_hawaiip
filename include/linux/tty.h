@@ -328,7 +328,6 @@ struct tty_struct {
 	struct fasync_struct *fasync;
 	wait_queue_head_t write_wait;
 	wait_queue_head_t read_wait;
-	wait_queue_head_t break_wait;
 	struct work_struct hangup_work;
 	void *disc_data;
 	void *driver_data;
@@ -343,6 +342,9 @@ struct tty_struct {
 	/* If the tty has a pending do_SAK, queue it here - akpm */
 	struct work_struct SAK_work;
 	struct tty_port *port;
+#ifndef __GENKSYMS__
+	wait_queue_head_t break_wait;
+#endif
 } __randomize_layout;
 
 /* Each of a tty's open files has private_data pointing to tty_file_private */

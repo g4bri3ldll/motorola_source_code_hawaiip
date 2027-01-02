@@ -28,7 +28,12 @@
 #define _BITUL(x)	(_UL(1) << (x))
 #define _BITULL(x)	(_ULL(1) << (x))
 
-#define __ALIGN_KERNEL(x, a)		__ALIGN_KERNEL_MASK(x, (__typeof__(x))(a) - 1)
+#ifdef __GENKSYMS__
+#define __ALIGN_TYPEOF(x)	typeof(x)
+#else
+#define __ALIGN_TYPEOF(x)	__typeof__(x)
+#endif
+#define __ALIGN_KERNEL(x, a)		__ALIGN_KERNEL_MASK(x, (__ALIGN_TYPEOF(x))(a) - 1)
 #define __ALIGN_KERNEL_MASK(x, mask)	(((x) + (mask)) & ~(mask))
 
 #define __KERNEL_DIV_ROUND_UP(n, d) (((n) + (d) - 1) / (d))

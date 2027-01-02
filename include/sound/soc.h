@@ -1162,7 +1162,9 @@ struct snd_soc_card {
 
 	void *drvdata;
 
+#ifndef __GENKSYMS__
 	spinlock_t dpcm_lock;
+#endif
 };
 
 /* SoC machine DAI configuration, glues a codec and cpu DAI together */

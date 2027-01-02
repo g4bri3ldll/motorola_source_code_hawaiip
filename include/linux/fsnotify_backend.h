@@ -281,7 +281,6 @@ struct fsnotify_mark_connector {
 	spinlock_t lock;
 	unsigned int type;	/* Type of object [lock] */
 #define FSNOTIFY_CONN_FLAG_DESTROYING	0x01
-	unsigned int flags;	/* flags [lock] */
 	union {
 		/* Object pointer [lock] */
 		fsnotify_connp_t *obj;
@@ -289,6 +288,9 @@ struct fsnotify_mark_connector {
 		struct fsnotify_mark_connector *destroy_next;
 	};
 	struct hlist_head list;
+#ifndef __GENKSYMS__
+	unsigned int flags;	/* flags [lock] */
+#endif
 };
 
 /*

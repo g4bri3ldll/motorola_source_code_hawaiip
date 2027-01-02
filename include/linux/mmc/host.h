@@ -175,7 +175,9 @@ struct mmc_host_ops {
 				  unsigned int direction, int blk_size);
 
 	/* Initialize an SD express card, mandatory for MMC_CAP2_SD_EXP. */
+#ifndef __GENKSYMS__
 	int	(*init_sd_express)(struct mmc_host *host, struct mmc_ios *ios);
+#endif
 };
 
 struct mmc_cqe_ops {

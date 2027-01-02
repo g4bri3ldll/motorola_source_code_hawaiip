@@ -33,7 +33,11 @@ struct platform_device {
 	 * Driver name to force a match.  Do not set directly, because core
 	 * frees it.  Use driver_set_override() to set or clear it.
 	 */
+#ifdef __GENKSYMS__
+	char *driver_override;
+#else
 	const char *driver_override;
+#endif
 
 	/* MFD cell pointer */
 	struct mfd_cell *mfd_cell;

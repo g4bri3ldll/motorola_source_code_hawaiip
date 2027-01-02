@@ -28,7 +28,7 @@ static inline void add_latent_entropy(void)
 #endif
 }
 
-void get_random_bytes(void *buf, size_t len);
+extern void get_random_bytes(void *buf, int nbytes);
 size_t __must_check get_random_bytes_arch(void *buf, size_t len);
 u32 get_random_u32(void);
 u64 get_random_u64(void);

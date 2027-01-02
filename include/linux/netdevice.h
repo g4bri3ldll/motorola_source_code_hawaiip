@@ -163,11 +163,15 @@ static inline bool dev_xmit_complete(int rc)
  *	(unsigned long) so they can be read and written atomically.
  */
 
+#ifdef __GENKSYMS__
+#define NET_DEV_STAT(FIELD)	unsigned long FIELD
+#else
 #define NET_DEV_STAT(FIELD)			\
 	union {					\
 		unsigned long FIELD;		\
 		atomic_long_t __##FIELD;	\
 	}
+#endif
 
 struct net_device_stats {
 	NET_DEV_STAT(rx_packets);
@@ -1406,11 +1410,6 @@ struct net_device_ops {
 					       struct net_device *dev,
 					       const unsigned char *addr,
 					       u16 vid);
-	int			(*ndo_fdb_del_bulk)(struct ndmsg *ndm,
-						    struct nlattr *tb[],
-						    struct net_device *dev,
-						    u16 vid,
-						    struct netlink_ext_ack *extack);
 	int			(*ndo_fdb_dump)(struct sk_buff *skb,
 						struct netlink_callback *cb,
 						struct net_device *dev,
@@ -2451,11 +2450,13 @@ struct pcpu_sw_netstats {
 	struct u64_stats_sync   syncp;
 };
 
+#ifndef __GENKSYMS__
 struct pcpu_lstats {
 	u64 packets;
 	u64 bytes;
 	struct u64_stats_sync syncp;
 };
+#endif
 
 #define __netdev_alloc_pcpu_stats(type, gfp)				\
 ({									\
